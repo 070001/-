@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.2, user-scalable=yes, viewport-fit=cover">
+  <title>智能旅行规划器</title>
+  <style>
+    :root {
+      --bg: #e4ecf5;
+      --pink: #f2b8c4;
+      --green: #b8d9c8;
+      --yellow: #f6e3b4;
+      --text: #2c3e50;
+      --card-bg: rgba(255,255,255,0.75);
+      --btn-text: #1f3644;
+    }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      background-color: var(--bg);
+      font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      min-height: 100vh;
+      padding: 1.5rem 1rem;
+    }
+    .app-container {
+      width: 100%;
+      max-width: 500px;
+      background: var(--card-bg);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border-radius: 2.5rem;
+      padding: 2rem 1.5rem;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+      border: 1px solid rgba(255,255,255,0.7);
+    }
+    h1 {
+      font-weight: 500;
+      font-size: 1.8rem;
+      text-align: center;
+      color: #476072;
+      margin-bottom: 0.2rem;
+      letter-spacing: 0.5px;
+    }
+    .subtitle {
+      text-align: center;
+      color: #6b7f8f;
+      font-size: 0.9rem;
+      margin-bottom: 2rem;
+    }
+    /* 首页按钮 */
+    .home-btns {
+      display: flex;
+      flex-direction: column;
+      gap: 1.2rem;
+      margin-bottom: 1.5rem;
+    }
+    .module-btn {
+      border: none;
+      border-radius: 2.5rem;
+      padding: 1.5rem 1rem;
+      font-size: 1.3rem;
+      font-weight: 550;
+      text-align: center;
+      cursor: pointer;
+      box-shadow: 0 8px 16px rgba(0,0,0,0.08);
+      transition: transform 0.2s;
+      color: var(--btn-text);
+      background: var(--pink);
+    }
+    .module-btn.green { background: var(--green); }
+    .module-btn.yellow { background: var(--yellow); }
+    .module-btn:active { transform: scale(0.97); }
+
+    /* 步骤指示器 */
+    .steps {
+      display: flex;
+      justify-content: center;
+      gap: 0.5rem;
+      margin: 1rem 0 1.5rem;
+    }
+    .step-dot {
+      width: 32px; height: 32px;
+      border-radius: 50%;
+      background: #d0dce7;
+      line-height: 32px;
+      text-align: center;
+      font-weight: bold;
+      color: white;
+      font-size: 0.9rem;
+    }
+    .step-dot.active { background: #7b9bbb; }
+
+    .card {
+      background: rgba(255,255,255,0.5);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border-radius: 1.8rem;
+      padding: 1.5rem 1.2rem;
+      margin: 1rem 0;
+      border: 1px solid rgba(255,255,255,0.8);
+    }
+
+    label {
+      font-weight: 500;
+      color: #2c4b5e;
+      display: block;
+      margin-bottom: 0.3rem;
+      font-size: 0.95rem;
+    }
+    input {
+      width: 100%;
+      padding: 0.7rem 1rem;
+      border-radius: 1.5rem;
+      border: 1px solid #bfcdd9;
+      background: rgba(255,255,255,0.8);
+      font-size: 1rem;
+      margin-bottom: 1rem;
+      outline: none;
+    }
+    input:focus {
+      border-color: #7e9eb9;
+      background: white;
+    }
+    .input-row {
+      display: flex;
+      gap: 0.8rem;
+      align-items: center;
+    }
+    .input-row input {
+      flex: 1;
+      margin-bottom: 0;
+    }
+    .btn {
+      background: #cddbe8;
+      border: none;
+      padding: 0.8rem 1.5rem;
+      border-radius: 2rem;
+      font-weight: 600;
+      font-size: 1rem;
+      cursor: pointer;
+      margin: 0.5rem 0.3rem;
+      transition: 0.2s;
+      color: #1f3644;
+    }
+    .btn.primary { background: #b0c7dd; }
+    .btn-group { display: flex; justify-content: space-between; flex-wrap: wrap; margin-top: 1rem; }
+    .result-box {
+      background: #ecf3fa;
+      border-radius: 1.5rem;
+      padding: 1.2rem;
+      margin-top: 1rem;
+      color: #1e384a;
+      border: 1px solid #c9d9ea;
+      font-size: 0.95rem;
+    }
+    .hidden { display: none; }
+    footer { text-align: center; margin-top: 1.5rem; color: #7b8c9c; font-size: 0.8rem; }
+
+    table { width: 100%; border-collapse: collapse; margin: 0.5rem 0; }
+    th, td { text-align: center; padding: 0.5rem; border-bottom: 1px solid #d4dde6; }
+    th { font-weight: 500; }
+  </style>
+</head>
+<body>
+<div class="app-container" id="app">
+  <!-- 首页 -->
+  <div id="homePage">
+    <h1>🌿 智能旅行规划器</h1>
+    <div class="subtitle">景点门票 · 活动安排 · 城市路径</div>
+    <div class="home-btns">
+      <button class="module-btn" onclick="startModule('A')">🎫 景点门票预算</button>
+      <button class="module-btn green" onclick="startModule('B')">🎭 一日活动安排</button>
+      <button class="module-btn yellow" onclick="startModule('C')">🗺️ 多城市游览路径</button>
+    </div>
+    <footer>点击上方按钮开始规划</footer>
+  </div>
+
+  <!-- 模块通用容器 -->
+  <div id="moduleArea" class="hidden"></div>
+</div>
+
+<script>
+  // ====== 页面切换 ======
+  function showHome() {
+    document.getElementById('homePage').classList.remove('hidden');
+    document.getElementById('moduleArea').classList.add('hidden');
+  }
+  function hideHome() {
+    document.getElementById('homePage').classList.add('hidden');
+    document.getElementById('moduleArea').classList.remove('hidden');
+  }
+
+  // 当前模块状态
+  let currentModule = null;
+  let moduleData = {};
+
+  // ====== 模块启动 ======
+  function startModule(mod) {
+    currentModule = mod;
+    hideHome();
+    if (mod === 'A') renderAStep1();
+    else if (mod === 'B') renderBStep1();
+    else if (mod === 'C') renderCStep1();
+  }
+
+  // 返回首页
+  function goHome() {
+    showHome();
+    currentModule = null;
+    moduleData = {};
+  }
+
+  // 生成步骤指示器
+  function stepIndicator(total, current) {
+    let html = '<div class="steps">';
+    for (let i=1; i<=total; i++) {
+      html += `<div class="step-dot ${i===current?'active':''}">${i}</div>`;
+    }
+    html += '</div>';
+    return html;
+  }
+
+  // =================== 模块 A：背包问题 ===================
+  function renderAStep1() {
+    moduleData.a = {};
+    const area = document.getElementById('moduleArea');
+    area.innerHTML = `
+      <button class="btn" onclick="goHome()" style="margin-bottom:1rem;">← 返回首页</button>
+      ${stepIndicator(3,1)}
+      <div class="card">
+        <h3>① 基础信息</h3>
+        <label>景点数量</label>
+        <input type="number" id="aCount" value="5" min="1" max="15">
+        <label>总预算（元）</label>
+        <input type="number" id="aBudget" value="10" min="1">
+        <label>景点名称（可选，逗号分隔）</label>
+        <input type="text" id="aNames" placeholder="如 故宫,长城,天坛">
+        <button class="btn primary" onclick="goAStep2()">下一步 →</button>
+      </div>
+    `;
+  }
+
+  function goAStep2() {
+    const count = parseInt(document.getElementById('aCount').value) || 5;
+    const budget = parseInt(document.getElementById('aBudget').value) || 10;
+    const names = document.getElementById('aNames').value.trim();
+    moduleData.a = { count, budget, names };
+    const area = document.getElementById('moduleArea');
+    let html = `
+      <button class="btn" onclick="renderAStep1()">← 上一步</button>
+      ${stepIndicator(3,2)}
+      <div class="card">
+        <h3>② 门票与价值</h3>
+        <table>
+          <tr><th>序号</th><th>门票费用 c</th><th>游览价值 v (1-10分)</th></tr>
+    `;
+    for (let i=0; i<count; i++) {
+      html += `<tr>
+        <td>${i}</td>
+        <td><input type="number" id="ac_${i}" value="${Math.floor(Math.random()*10+1)}" min="1" style="width:80px;"></td>
+        <td><input type="number" id="av_${i}" value="${Math.floor(Math.random()*10+1)}" min="1" max="10" style="width:80px;"></td>
+      </tr>`;
+    }
+    html += `</table>
+        <button class="btn primary" onclick="goAResult()">计算最优方案 →</button>
+      </div>`;
+    area.innerHTML = html;
+  }
+
+  function goAResult() {
+    const { count, budget, names } = moduleData.a;
+    const costs=[], values=[];
+    for (let i=0; i<count; i++) {
+      costs.push(parseInt(document.getElementById(`ac_${i}`).value) || 0);
+      values.push(parseInt(document.getElementById(`av_${i}`).value) || 0);
+    }
+    const nameArr = names ? names.split(',').map(s=>s.trim()) : costs.map((_,i)=>`景点${i}`);
+    // 背包DP
+    const dp = Array(budget+1).fill(0);
+    const path = Array.from({length: count}, ()=>Array(budget+1).fill(false));
+    for (let i=0; i<count; i++) {
+      for (let j=budget; j>=costs[i]; j--) {
+        if (dp[j-costs[i]]+values[i] > dp[j]) {
+          dp[j] = dp[j-costs[i]]+values[i];
+          path[i][j] = true;
+        }
+      }
+    }
+    let j=budget, sel=[];
+    for (let i=count-1; i>=0; i--) {
+      if (path[i][j]) { sel.push(i); j-=costs[i]; }
+    }
+    sel.reverse();
+    const maxVal = dp[budget];
+    const selNames = sel.map(i=>nameArr[i]).join('、');
+    const totalCost = sel.reduce((s,i)=>s+costs[i],0);
+
+    const area = document.getElementById('moduleArea');
+    area.innerHTML = `
+      <button class="btn" onclick="goAStep2()">← 上一步</button>
+      <button class="btn" onclick="renderAStep1()">重新开始</button>
+      ${stepIndicator(3,3)}
+      <div class="card result-box">
+        <h3>③ 最优方案</h3>
+        <p>✅ 最大游览价值：<strong>${maxVal}</strong></p>
+        <p>🎯 选中景点：${selNames || '无'}</p>
+        <p>💰 总花费：${totalCost} / 预算 ${budget}</p>
+        <p>📌 下标(0起始)：[${sel.join(', ')}]</p>
+      </div>
+      <button class="btn" onclick="goHome()">← 返回首页</button>
+    `;
+  }
+
+  // =================== 模块 B：活动安排 ===================
+  function renderBStep1() {
+    moduleData.b = {};
+    document.getElementById('moduleArea').innerHTML = `
+      <button class="btn" onclick="goHome()" style="margin-bottom:1rem;">← 返回首页</button>
+      ${stepIndicator(3,1)}
+      <div class="card">
+        <h3>① 活动数量</h3>
+        <label>请输入活动数量</label>
+        <input type="number" id="bCount" value="6" min="1" max="20">
+        <button class="btn primary" onclick="goBStep2()">下一步 →</button>
+      </div>
+    `;
+  }
+
+  function goBStep2() {
+    const count = parseInt(document.getElementById('bCount').value) || 6;
+    moduleData.b.count = count;
+    let html = `
+      <button class="btn" onclick="renderBStep1()">← 上一步</button>
+      ${stepIndicator(3,2)}
+      <div class="card">
+        <h3>② 开始与结束时间</h3>
+        <table>
+          <tr><th>序号</th><th>开始时间 s</th><th>结束时间 f</th></tr>
+    `;
+    for (let i=0; i<count; i++) {
+      html += `<tr>
+        <td>${i}</td>
+        <td><input type="number" id="bs_${i}" value="${Math.floor(Math.random()*12)}" min="0"></td>
+        <td><input type="number" id="bf_${i}" value="${Math.floor(Math.random()*12+1)}" min="1"></td>
+      </tr>`;
+    }
+    html += `</table>
+        <button class="btn primary" onclick="goBResult()">安排活动 →</button>
+      </div>`;
+    document.getElementById('moduleArea').innerHTML = html;
+  }
+
+  function goBResult() {
+    const count = moduleData.b.count;
+    const acts = [];
+    for (let i=0; i<count; i++) {
+      const s = parseInt(document.getElementById(`bs_${i}`).value);
+      const f = parseInt(document.getElementById(`bf_${i}`).value);
+      if (!isNaN(s) && !isNaN(f) && f > s) acts.push([s,f]);
+    }
+    if (acts.length === 0) {
+      alert('请至少输入一个有效活动');
+      return;
+    }
+    const sorted = [...acts].sort((a,b) => a[1]-b[1]);
+    const selected = [];
+    let lastEnd = -Infinity;
+    for (let [s,f] of sorted) {
+      if (s >= lastEnd) {
+        selected.push([s,f]);
+        lastEnd = f;
+      }
+    }
+    const area = document.getElementById('moduleArea');
+    area.innerHTML = `
+      <button class="btn" onclick="goBStep2()">← 上一步</button>
+      <button class="btn" onclick="renderBStep1()">重新开始</button>
+      ${stepIndicator(3,3)}
+      <div class="card result-box">
+        <h3>③ 最多活动安排</h3>
+        <p>📅 最多可参加 <strong>${selected.length}</strong> 个活动</p>
+        <p>🕒 选择的活动（开始,结束）：<br>${selected.map(a => `(${a[0]},${a[1]})`).join('，')}</p>
+      </div>
+      <button class="btn" onclick="goHome()">← 返回首页</button>
+    `;
+  }
+
+  // =================== 模块 C：TSP 分支限界 ===================
+  function renderCStep1() {
+    moduleData.c = {};
+    document.getElementById('moduleArea').innerHTML = `
+      <button class="btn" onclick="goHome()" style="margin-bottom:1rem;">← 返回首页</button>
+      ${stepIndicator(3,1)}
+      <div class="card">
+        <h3>① 城市信息</h3>
+        <label>城市数量（建议≤8）</label>
+        <input type="number" id="cCount" value="5" min="2" max="8">
+        <label>城市名称（逗号分隔）</label>
+        <input type="text" id="cNames" placeholder="如 北京,上海,成都,西安">
+        <button class="btn primary" onclick="goCStep2()">下一步 →</button>
+      </div>
+    `;
+  }
+
+  function goCStep2() {
+    const count = parseInt(document.getElementById('cCount').value) || 5;
+    const namesStr = document.getElementById('cNames').value.trim();
+    if (!namesStr) { alert('请输入城市名称'); return; }
+    const names = namesStr.split(',').map(s=>s.trim()).filter(Boolean);
+    if (names.length !== count) { alert(`城市名称数量应为${count}`); return; }
+    moduleData.c = { count, names };
+
+    let html = `
+      <button class="btn" onclick="renderCStep1()">← 上一步</button>
+      ${stepIndicator(3,2)}
+      <div class="card">
+        <h3>② 城市间距离</h3>
+    `;
+    for (let i=0; i<count; i++) {
+      for (let j=i+1; j<count; j++) {
+        html += `<div class="input-row">
+          <label style="flex:2; font-size:0.9rem;">${names[i]} ↔ ${names[j]}</label>
+          <input type="number" id="cd_${i}_${j}" value="${Math.floor(Math.random()*30+5)}" min="1" style="flex:1;">
+        </div>`;
+      }
+    }
+    html += `<button class="btn primary" onclick="goCResult()">计算最短路径 →</button></div>`;
+    document.getElementById('moduleArea').innerHTML = html;
+  }
+
+  function goCResult() {
+    const { count, names } = moduleData.c;
+    const dist = Array.from({length: count}, () => Array(count).fill(0));
+    for (let i=0; i<count; i++) {
+      for (let j=i+1; j<count; j++) {
+        const val = parseInt(document.getElementById(`cd_${i}_${j}`).value);
+        if (isNaN(val) || val <= 0) { alert(`${names[i]}和${names[j]}距离无效`); return; }
+        dist[i][j] = val;
+        dist[j][i] = val;
+      }
+    }
+
+    // 分支限界 TSP
+    function solveTSP() {
+      const N = count;
+      const INF = Infinity;
+      // 最近邻上界
+      const vis = Array(N).fill(false); vis[0]=true;
+      let cur=0, upper=0;
+      for (let s=1; s<N; s++) {
+        let nxt=-1, min=INF;
+        for (let i=0;i<N;i++) if(!vis[i] && dist[cur][i]<min) { min=dist[cur][i]; nxt=i; }
+        upper+=min; cur=nxt; vis[cur]=true;
+      }
+      upper+=dist[cur][0];
+      let best=upper, bestPath=null;
+
+      function bound(cost, visMask) {
+        let b=cost;
+        for (let i=0;i<N;i++) if(!visMask[i]) {
+          let m=INF;
+          for (let j=0;j<N;j++) if(i!==j && dist[i][j]<m) m=dist[i][j];
+          b+=m;
+        }
+        return b;
+      }
+
+      const pq = [[bound(0, [true,...Array(N-1).fill(false)]), -1, 0, [0], 0, [true,...Array(N-1).fill(false)]]];
+      while(pq.length) {
+        pq.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
+        const [lb,,cost,path,last,vm]=pq.shift();
+        if(lb>=best) continue;
+        if(path.length===N){
+          const total=cost+dist[last][0];
+          if(total<best){ best=total; bestPath=[...path,0]; }
+          continue;
+        }
+        for(let nxt=0;nxt<N;nxt++){
+          if(!vm[nxt]){
+            const newCost=cost+dist[last][nxt];
+            if(newCost>=best) continue;
+            const newVis=[...vm]; newVis[nxt]=true;
+            const newLb=bound(newCost,newVis);
+            if(newLb>=best) continue;
+            pq.push([newLb,-path.length,newCost,[...path,nxt],nxt,newVis]);
+          }
+        }
+      }
+      return {len:best, path:bestPath?bestPath.map(i=>names[i]) : []};
+    }
+
+    const res = solveTSP();
+    const area = document.getElementById('moduleArea');
+    area.innerHTML = `
+      <button class="btn" onclick="goCStep2()">← 上一步</button>
+      <button class="btn" onclick="renderCStep1()">重新开始</button>
+      ${stepIndicator(3,3)}
+      <div class="card result-box">
+        <h3>③ 最短游览路径</h3>
+        <p>🛣️ 回路总长度：<strong>${res.len}</strong></p>
+        <p>🗺️ 顺序：${res.path.join(' → ')}</p>
+      </div>
+      <button class="btn" onclick="goHome()">← 返回首页</button>
+    `;
+  }
+
+  // 初始显示首页
+  showHome();
+</script>
+</body>
+</html>
